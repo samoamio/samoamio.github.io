@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Processing Download...</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background-color: #0a0a0a; color: #f0f9ff; text-align: center; }
+        .loader { border: 5px solid #334155; border-top: 5px solid #0891b2; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin-bottom: 20px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        p { font-size: 1.2em; }
+    </style>
+</head>
+<body>
+    <div>
+        <div class="loader"></div>
+        <p>Preparing your download...</p>
+    </div>
+
+    <script>
+        // This script finds the video URL from the address bar, triggers the download, and then closes the tab.
+        document.addEventListener('DOMContentLoaded', () => {
+            // Get the URL parameters
+            const params = new URLSearchParams(window.location.search);
+            const videoUrl = params.get('url');
+            const fileName = params.get('name') || 'tiktok-video.mp4';
+
+            if (videoUrl) {
+                // Create an invisible link element
+                const a = document.createElement('a');
+                a.href = videoUrl;
+                a.download = fileName; // Suggest a filename for the download
+                a.style.display = 'none';
+                
+                // Add it to the page and programmatically click it
+                document.body.appendChild(a);
+                a.click();
+                
+                // Remove the link and close the tab after a short delay
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    window.close(); // Attempt to close the tab
+                }, 100);
+
+            } else {
+                document.body.innerHTML = "<h1>Error</h1><p>No download URL was provided. Please close this tab.</p>";
+            }
+        });
+    </script>
+</body>
+</html>
