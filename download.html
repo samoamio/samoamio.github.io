@@ -20,7 +20,7 @@
         }
         video {
             max-width: 100%;
-            max-height: 80vh;
+            max-height: 70vh;
             border-radius: 8px;
             box-shadow: 0 0 25px rgba(8, 145, 178, 0.7);
         }
@@ -43,8 +43,16 @@
             box-shadow: 0 4px 15px rgba(8, 145, 178, 0.4);
             transition: transform 0.2s ease, box-shadow 0.2s ease;
             margin: 5px;
+            border: none;
+            cursor: pointer;
         }
-        .download-btn:hover {
+        .download-btn:disabled {
+            background: #475569;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+        .download-btn:hover:not(:disabled) {
             transform: translateY(-2px);
             box-shadow: 0 6px 20px rgba(8, 145, 178, 0.6);
         }
@@ -57,6 +65,16 @@
             font-size: 1.2em;
             color: #fca5a5;
         }
+        .loader {
+            border: 5px solid #334155;
+            border-top: 5px solid #0891b2;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
@@ -71,10 +89,10 @@
             const videoUrl = params.get('url');
             const fileName = params.get('name') || 'tiktok-video.mp4';
             const contentDiv = document.getElementById('content');
+            const downloadBtnId = 'main-download-btn'; // Unique ID for the button
 
             if (videoUrl) {
-                // Validate URL again for security
-                if (!videoUrl.startsWith('https://') || videoUrl.includes(' ')) {
+                 if (!videoUrl.startsWith('https://') || videoUrl.includes(' ')) {
                     contentDiv.innerHTML = `<p class="error-message">Error: Invalid URL provided.</p>`;
                     return;
                 }
@@ -85,17 +103,53 @@
                         Your browser does not support the video tag.
                     </video>
                     <div class="download-section">
-                        <a href="${videoUrl}" download="${fileName}" class="download-btn">
-                            📥 Download Video
-                        </a>
+                        <button id="${downloadBtnId}" class="download-btn">
+                            📥 Preparing Download...
+                        </button>
                         <p class="instruction">
-                            If the download doesn't start automatically, right-click on the video above and select "Save video as...".
+                            Click the button above to download the video. It may take a few seconds to prepare.
                         </p>
                     </div>
                 `;
                 
-                // Try to set the page title
                 document.title = `Downloading ${fileName}`;
+
+                const downloadButton = document.getElementById(downloadBtnId);
+                downloadButton.addEventListener('click', async () => {
+                    downloadButton.disabled = true;
+                    downloadButton.textContent = 'Fetching Video Data...';
+
+                    try {
+                        // Fetch the video data as a blob
+                        const response = await fetch(videoUrl);
+                        if (!response.ok) {
+                            throw new Error(`Network response was not ok: ${response.statusText}`);
+                        }
+                        const blob = await response.blob();
+
+                        // Create a temporary link to trigger the download
+                        const a = document.createElement('a');
+                        a.href = URL.createObjectURL(blob);
+                        a.download = fileName;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+
+                        // Clean up the object URL to free memory
+                        URL.revokeObjectURL(a.href);
+                        
+                        downloadButton.textContent = 'Download Started!';
+                        downloadButton.disabled = true;
+
+                    } catch (error) {
+                        console.error('Download failed:', error);
+                        downloadButton.textContent = 'Download Failed!';
+                        const instruction = document.querySelector('.instruction');
+                        if (instruction) {
+                            instruction.innerHTML = '<strong style="color: #fca5a5;">Download failed. This can sometimes happen with large videos. Please try right-clicking the video and selecting "Save video as...".</strong>';
+                        }
+                    }
+                });
 
             } else {
                 contentDiv.innerHTML = `<p class="error-message">Error: No download link was found.</p>`;
